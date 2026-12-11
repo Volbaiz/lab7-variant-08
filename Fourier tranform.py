@@ -21,7 +21,7 @@ def idft_approx(X: np.ndarray, M: int) -> np.ndarray:
     N = X.size
     X_trunc = np.zeros_like(X, dtype=np.complex128)
 
-    X_trunc[0] = X[0]
+    X_trunc[0] = X[0] # truncated - обрізаний
     X_trunc[1 : M + 1] = X[1 : M + 1]
     X_trunc[-M:] = X[-M:]
 
@@ -65,8 +65,10 @@ print("Амплітуда на 5 Гц (має бути приблизно 4.0):"
 print("Амплітуда на 15 Гц (має бути приблизно 1.2):", round(amplitudes[15], 3))
 print("Амплітуда на 25 Гц (має бути приблизно  0.5):", round(amplitudes[25], 3))
 print("Амплітуда нАмплітуда 10 Гц (має бути приблизно 0.0):", round(amplitudes[10], 3))
+print("\n")
 
 x_full = idft_approx(X, N // 2)
+
 if np.allclose(x, x_full) == True:
     print("Всьо чотко. Повний синтез збігається з оригіналом:")
 else:
@@ -76,3 +78,31 @@ x_clean_25 = idft_approx(X, 25)
 print("Перші 3 точки чистого x0:       ", np.round(x0[:3], 3))
 print("Перші 3 точки брудного x:       ", np.round(x[:3], 3))
 print("Перші 3 точки очищеного (M=25): ", np.round(x_clean_25[:3], 3))
+print("\n")
+
+# знаходимо найменшу кількість хвиль, ззі 128, що методом квадратичних наближень похибка була не більша за 0.28) ---
+M1 = 5
+M2 = 15
+RMSE_MAX = 0.28
+
+M_values = np.arange(1, N // 2 + 1)
+rmse_values = []
+
+for M in M_values:
+    x_rec = idft_approx(X, M)
+    rmse = np.sqrt(np.mean((x - x_rec) ** 2))
+    rmse_values.append(rmse)
+
+rmse_values = np.array(rmse_values)
+
+M_opt = None
+for M, rmse in zip(M_values, rmse_values):
+    if rmse <= RMSE_MAX:
+        M_opt = M
+        break
+    else:
+        M_opt = None
+
+print(f"Похибка при M1 = {M1}:   {rmse_values[M1 - 1]:.4f} А")
+print(f"Похибка при M2 = {M2}:  {rmse_values[M2 - 1]:.4f} А")
+print(f"Оптимальна кількість гармонік M_opt = {M_opt} (RMSE = {rmse_values[M_opt - 1]:.4f} А)")
